@@ -70,3 +70,18 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .analysis-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding: 12px 0; }
 .analysis-bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--brand); min-width: 24px; position: relative; transition: height 0.4s; }
 .analysis-bar span { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+/* 零点校准凭据与设备核对 */
+.notice-text { color: #047857; }
+.form-hint { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
+.source-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 10px; background: #e0ecff; color: var(--brand); font-size: 11px; white-space: nowrap; }
+.qual-card { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #f8fafc; }
+.qual-card[data-qualification="可开机"], .qual-card[data-qualification="原次已获准"] { border-color: #22c55e; background: #f0fdf4; }
+.qual-card[data-qualification="还需再核对"] { border-color: #ef4444; background: #fef2f2; }
+.detail-block { margin-bottom: 14px; }
+.detail-block h4 { margin: 0 0 6px; font-size: 13px; }
+.detail-block p { margin: 0; font-size: 13px; color: #334155; }
+.detail-block ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.inner-table th, .inner-table td { font-size: 12px; padding: 6px 8px; }
+[data-verdict="超差"] { color: #b42318; font-weight: 600; }
+[data-verdict="合格"] { color: #047857; }
+.modal:has(.qual-card) { width: min(920px, 100%); }

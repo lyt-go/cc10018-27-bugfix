@@ -6,6 +6,21 @@ from typing import Any
 from app.store import store
 
 
+def is_blank(value: Any) -> bool:
+    """判断字段是否“未录入”。
+
+    数值 0（含 0.0）与文本 "0" 都是合法录入，不能与 None/空串/纯空白合并，
+    否则零点校准的标准值会被误判为缺少必填字段。
+    """
+    if value is None:
+        return True
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return False
+    return not str(value).strip()
+
+
 class BaseModuleService:
     MODULE = ""
     ENTITY = ""
@@ -44,10 +59,7 @@ class BaseModuleService:
         return store.find(self.MODULE, entry_id)
 
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
-        missing = [
-            field for field in self.REQUIRED_FIELDS
-            if not str(values.get(field) or "").strip()
-        ]
+        missing = [field for field in self.REQUIRED_FIELDS if is_blank(values.get(field))]
         if missing:
             return None, missing
         rows = store.rows(self.MODULE)
@@ -56,6 +68,7 @@ class BaseModuleService:
         entry["status"] = self.STATUS_ORDER[0]
         entry["pending"] = True
         entry["abnormal"] = False
+        self.after_create(entry, values)
         rows.append(entry)
         return entry, []
 
@@ -66,10 +79,25 @@ class BaseModuleService:
         target = self.ACTION_RULES.get(action)
         if target is None:
             return None, f"动作「{action}」不属于{self.MODULE}可执行范围"
+        block = self.before_action(entry, action, target)
+        if block:
+            return None, block
         entry["status"] = target
         entry["pending"] = target != self.STATUS_ORDER[-1]
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        self.after_action(entry, action, target)
         return entry, f"{self.ENTITY}已{action}"
+
+    # 业务钩子：默认无行为，领域服务按需覆写，状态流转仍只在 services 内发生。
+    def after_create(self, entry: dict[str, Any], values: dict[str, Any]) -> None:
+        """登记落库前的领域处理（凭据签发、重复受理识别等）。"""
+
+    def before_action(self, entry: dict[str, Any], action: str, target: str) -> str:
+        """返回非空字符串即阻断动作并作为提示返回。"""
+        return ""
+
+    def after_action(self, entry: dict[str, Any], action: str, target: str) -> None:
+        """状态变更后的领域处理（凭据吊销/换发等）。"""
 
     def domain_snapshot(self) -> dict[str, Any]:
         """返回本模块的状态统计与业务对象，供其他模块读取。"""

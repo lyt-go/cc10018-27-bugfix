@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from app.schemas import ActionPayload, ActionResult, EntryPayload, PageResult
 from app.services import service_for
+from app.services.base import is_blank
 
 router = APIRouter(prefix="/api", tags=["业务资源"])
 
@@ -64,13 +65,24 @@ def export_entries(
         values = [item.get("id"), *(item.get(field, "") for field in service.LIST_FIELDS),
                   item.get("status", "")]
         writer.writerow([
-            "'" + str(value) if str(value or "").startswith(("=", "+", "-", "@")) else value
+            (("'" + str(value)) if (not is_blank(value) and str(value).startswith(("=", "+", "-", "@")))
+             else ("" if is_blank(value) else value))
             for value in values
         ])
     return StreamingResponse(
         iter([output.getvalue()]), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{module}.csv"'},
     )
+
+
+@router.get("/equipment_deploy/{entry_id}/calibration-detail")
+def equipment_calibration_detail(entry_id: int) -> dict[str, Any]:
+    """设备详情：核对零点校准凭据与开机资格（原次已获准/还需再核对）。"""
+    service = service_for("equipment_deploy")
+    detail = service.calibration_detail(entry_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail=f"设备记录 {entry_id} 不存在或已归档")
+    return detail
 
 
 @router.get("/{module}/{entry_id}", response_model=dict)
@@ -88,7 +100,10 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     entry, missing = service.create_entry(payload.values)
     if missing:
         return ActionResult(ok=False, message=f"缺少必填字段：{'、'.join(missing)}")
-    return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
+    message = f"{service.ENTITY}已登记"
+    if entry and entry.get("notice"):
+        message = f"{message}；{entry['notice']}"
+    return ActionResult(ok=True, message=message, entry=entry)
 
 
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)

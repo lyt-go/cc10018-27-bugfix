@@ -1,6 +1,6 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type { ActionResult, CalibrationDetail, EntryRow, OverviewResult, PageResult } from '@/data/types'
 
 export { moduleMeta }
 
@@ -57,5 +57,11 @@ export async function downloadEntries(
 export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
+  return await response.json()
+}
+
+export async function loadCalibrationDetail(equipmentId: number): Promise<CalibrationDetail> {
+  const response = await request(`/api/equipment_deploy/${equipmentId}/calibration-detail`)
+  if (!response.ok) throw new Error('设备零点校准核对信息读取失败')
   return await response.json()
 }
